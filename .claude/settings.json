@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(gh:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(date:*)",
+      "Read",
+      "Write(~/claude-tl-workspace/reports/*)",
+      "Glob",
+      "Grep",
+      "WebFetch"
+    ],
+    "deny": []
+  }
+}

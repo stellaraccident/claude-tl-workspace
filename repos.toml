@@ -1,0 +1,87 @@
+# ROCm repositories to track for TL briefings
+# Priority: 1 = highest (always included in briefings)
+#           2 = medium (included in full briefings)
+#           3 = low (included only in comprehensive scans)
+
+[repos.therock]
+org = "ROCm"
+name = "TheRock"
+priority = 1
+description = "Main ROCm build infrastructure"
+local_path = "/develop/therock"
+critical_paths = ["cmake/", ".github/", "BUILD_TOPOLOGY.toml", "CMakeLists.txt"]
+
+[repos.rocm-systems]
+org = "ROCm"
+name = "rocm-systems"
+priority = 1
+description = "ROCm Systems superrepo"
+local_path = "/develop/therock/rocm-systems"
+critical_paths = ["core/", "cmake/"]
+
+[repos.rocm-libraries]
+org = "ROCm"
+name = "rocm-libraries"
+priority = 1
+description = "ROCm Libraries superrepo"
+local_path = "/develop/therock/rocm-libraries"
+critical_paths = ["cmake/"]
+
+[repos.rccl]
+org = "ROCm"
+name = "rccl"
+priority = 1
+description = "ROCm Communication Collective Library"
+local_path = "/develop/therock/comm-libs/rccl"
+
+[repos.amd-llvm]
+org = "ROCm"
+name = "llvm-project"
+priority = 2
+description = "AMD's LLVM fork for ROCm"
+local_path = "/develop/therock/compiler/amd-llvm"
+
+[repos.hipify]
+org = "ROCm"
+name = "HIPIFY"
+priority = 2
+description = "CUDA to HIP translation tool"
+local_path = "/develop/therock/compiler/hipify"
+
+[repos.composable-kernel]
+org = "ROCm"
+name = "composable_kernel"
+priority = 2
+description = "Composable Kernel library"
+local_path = "/develop/therock/ml-libs/composable_kernel"
+
+# Additional ROCm org repos (not submodules)
+[repos.rocblas]
+org = "ROCm"
+name = "rocBLAS"
+priority = 2
+description = "BLAS implementation for ROCm"
+
+[repos.hipblas]
+org = "ROCm"
+name = "hipBLAS"
+priority = 2
+description = "HIP BLAS library"
+
+[repos.rocfft]
+org = "ROCm"
+name = "rocFFT"
+priority = 2
+description = "FFT implementation for ROCm"
+
+[repos.miopen]
+org = "ROCm"
+name = "MIOpen"
+priority = 2
+description = "AMD's ML primitives library"
+
+# Settings for briefings
+[settings]
+stale_threshold_days = 3
+external_contributor_flag = true
+ci_failure_highlight = true
