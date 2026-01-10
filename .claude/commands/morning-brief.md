@@ -46,11 +46,20 @@ Include a **Tracked Investigations Update** section in the briefing for any PRs 
 
 ### 2. Fetch PR Data
 
-For each priority-1 repo (TheRock, rocm-systems, rocm-libraries, rccl), fetch open PRs:
+For each priority-1 repo (TheRock, rocm-systems, rocm-libraries, rccl), use a **two-phase query** to avoid timeouts:
 
+**Phase 1: Get basic PR data (fast, reliable)**
 ```bash
-gh pr list --repo ROCm/TheRock --state open --json number,title,author,createdAt,updatedAt,reviewDecision,statusCheckRollup,labels,isDraft,reviewRequests --limit 100
+gh pr list --repo ROCm/TheRock --state open --json number,title,author,createdAt,updatedAt,reviewDecision,labels,isDraft,reviewRequests --limit 100
 ```
+
+**Phase 2: For PRs needing CI analysis, query individually**
+```bash
+# Only fetch statusCheckRollup for specific PRs (e.g., approved PRs, stale PRs)
+gh pr view --repo ROCm/TheRock NUMBER --json statusCheckRollup
+```
+
+**Why two phases?** Bulk queries with `statusCheckRollup` cause HTTP 504 Gateway Timeout errors on repos with many open PRs.
 
 Repeat for: `ROCm/rocm-systems`, `ROCm/rocm-libraries`, `ROCm/rccl`
 

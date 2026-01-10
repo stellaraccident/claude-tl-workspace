@@ -107,6 +107,52 @@ To stop tracking a PR before it's resolved:
 1. Add a note to the investigation report: `**DISMISSED**: [reason]`
 2. Or delete the investigation report file
 
+## GitHub CLI API Reference
+
+### Commands That Work Reliably
+
+| Task | Command |
+|------|---------|
+| Add reviewer to PR | `gh api repos/ROCm/REPO/pulls/NUMBER/requested_reviewers -f "reviewers[]=USERNAME" --method POST` |
+| List PRs (lightweight) | `gh pr list --repo ROCm/REPO --json number,title,author,createdAt,updatedAt,reviewDecision,isDraft,reviewRequests` |
+| View single PR with CI | `gh pr view --repo ROCm/REPO NUMBER --json statusCheckRollup` |
+| Get PR failing checks | `gh pr view --repo ROCm/REPO NUMBER --json statusCheckRollup --jq '.statusCheckRollup[] \| select(.conclusion == "FAILURE") \| .name'` |
+| List workflow names | `gh workflow list --repo ROCm/REPO` |
+| Get PR review status | `gh pr view --repo ROCm/REPO NUMBER --json state,reviews,reviewRequests` |
+
+### Commands to Avoid
+
+| Command | Issue | Alternative |
+|---------|-------|-------------|
+| `gh pr list --json statusCheckRollup` (bulk) | HTTP 504 timeouts on large repos | Query individual PRs with `gh pr view` |
+| `gh pr edit --add-reviewer` | GraphQL Projects (classic) deprecation error | Use `gh api` POST to `/requested_reviewers` |
+| `gh ... --jq 'select(.x != ...)'` | Shell escaping issues with `!=` | Pipe to `jq` separately, or use positive conditions |
+| `gh run list --workflow="NAME"` without verification | Workflow name might not exist | List workflows first with `gh workflow list` |
+
+### Example: Two-Phase PR Query (Avoids Timeouts)
+
+```bash
+# Step 1: Get basic PR data (fast, no timeouts)
+gh pr list --repo ROCm/TheRock --state open \
+  --json number,title,author,createdAt,updatedAt,reviewDecision,isDraft,reviewRequests \
+  --limit 100
+
+# Step 2: For specific PRs needing CI status, query individually
+gh pr view --repo ROCm/TheRock 2544 --json statusCheckRollup
+```
+
+### Example: Add Reviewer to PR
+
+```bash
+# This works (REST API)
+gh api repos/ROCm/TheRock/pulls/2544/requested_reviewers \
+  -f "reviewers[]=amd-shiraz" \
+  --method POST
+
+# This fails (GraphQL error)
+gh pr edit --repo ROCm/TheRock 2544 --add-reviewer amd-shiraz
+```
+
 ## Notes
 
 - Reports are stored in `reports/YYYY-MM-DD.md` format

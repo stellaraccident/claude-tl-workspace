@@ -238,11 +238,24 @@ If flaky CI is suspected, list:
 *Investigation by Claude Code - $(date +%Y-%m-%d)*
 ```
 
-### 5. Update Daily Report (Optional)
+### 5. Assign Reviewers (If Needed)
+
+If the PR has no reviewers assigned and needs triage:
+
+```bash
+# Use the REST API (gh pr edit --add-reviewer fails with GraphQL errors)
+gh api repos/ROCm/REPO/pulls/NUMBER/requested_reviewers \
+  -f "reviewers[]=USERNAME" \
+  --method POST
+```
+
+For PRs needing visibility, assign `@amd-shiraz` as reviewer of last resort.
+
+### 6. Update Daily Report (Optional)
 
 If a daily report exists for today, offer to add a link to this investigation in the appropriate section.
 
-### 6. Return Summary
+### 7. Return Summary
 
 Output a brief summary to the user:
 - What was investigated
