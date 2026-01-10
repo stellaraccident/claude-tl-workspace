@@ -26,7 +26,10 @@ This workspace is for TL oversight of the ROCm ecosystem - focused on understand
 | `/morning-brief` | Generate comprehensive daily briefing on PRs |
 | `/review-status` | Show who's waiting on who for reviews |
 | `/ci-health` | CI status and issues overview |
+| `/detail <ref>` | Deep investigation of a PR or topic |
 | `/gen-report` | Generate dated report in reports/ |
+| `/my-queue` | Show personal PR review queue |
+| `/review-pr <ref>` | Gather context for reviewing a specific PR |
 
 ## PR Categorization
 
@@ -107,6 +110,58 @@ To stop tracking a PR before it's resolved:
 1. Add a note to the investigation report: `**DISMISSED**: [reason]`
 2. Or delete the investigation report file
 
+## Utility Scripts
+
+Scripts in `~/claude-tl-workspace/scripts/` for common operations:
+
+### `my_queue.py` - Personal Review Queue
+
+```bash
+# Show queue as table
+./scripts/my_queue.py
+
+# Remove self from PRs with other active reviewers
+./scripts/my_queue.py --prune
+
+# Filter by repo
+./scripts/my_queue.py --repo TheRock
+
+# JSON output
+./scripts/my_queue.py --json
+```
+
+### `manage_reviewers.py` - Reviewer Operations
+
+```bash
+# Add a reviewer
+./scripts/manage_reviewers.py add ROCm/TheRock 2544 amd-shiraz
+
+# Remove a reviewer
+./scripts/manage_reviewers.py remove ROCm/TheRock 2544 stellaraccident
+
+# List current reviewers
+./scripts/manage_reviewers.py list ROCm/TheRock 2544
+
+# Assign default reviewer to all unassigned PRs
+./scripts/manage_reviewers.py assign-unassigned ROCm/TheRock amd-shiraz --dry-run
+```
+
+### `post_pr_comment.py` - Post PR Review Comments
+
+```bash
+# Line-anchored comment
+./scripts/post_pr_comment.py ROCm/TheRock 2839 "Comment" --file path/to/file.txt --line 42
+
+# Multi-line range comment
+./scripts/post_pr_comment.py ROCm/TheRock 2839 "Comment" --file path.txt --line 45 --start-line 40
+
+# Suggested change (GitHub suggestion block)
+./scripts/post_pr_comment.py ROCm/TheRock 2839 "fixed code" --file path.txt --line 42 --suggestion
+
+# Dry run
+./scripts/post_pr_comment.py ROCm/TheRock 2839 "Test" --dry-run
+```
+
 ## GitHub CLI API Reference
 
 ### Commands That Work Reliably
@@ -152,6 +207,65 @@ gh api repos/ROCm/TheRock/pulls/2544/requested_reviewers \
 # This fails (GraphQL error)
 gh pr edit --repo ROCm/TheRock 2544 --add-reviewer amd-shiraz
 ```
+
+### Example: Post PR Review Comment
+
+Use the `scripts/post_pr_comment.py` script to post review comments. It handles commit SHA lookup, JSON formatting, and attribution automatically.
+
+**Line-anchored comment:**
+```bash
+./scripts/post_pr_comment.py ROCm/TheRock 2839 "Your comment here" --file path/to/file.txt --line 42
+```
+
+**Top-level comment:**
+```bash
+./scripts/post_pr_comment.py ROCm/TheRock 2839 "Your comment here"
+```
+
+**Comment from file (for longer comments):**
+```bash
+./scripts/post_pr_comment.py ROCm/TheRock 2839 --body-file comment.md --file path/to/file.txt --line 42
+```
+
+**Dry run (preview without posting):**
+```bash
+./scripts/post_pr_comment.py ROCm/TheRock 2839 "Test" --file foo.txt --line 10 --dry-run
+```
+
+**Options:**
+- `--file` + `--line`: Anchor comment to specific file and line
+- `--start-line`: Start line for multi-line range comments
+- `--side`: `RIGHT` (default) for new code, `LEFT` for deleted code
+- `--suggestion`: Wrap body in GitHub suggestion block
+- `--body-file`: Read comment body from a file
+- `--dry-run`: Show what would be posted without posting
+
+**Notes:**
+- Script automatically appends: `*Comment posted by Claude Code at reviewer's request*`
+- **Always show the draft comment to the user for approval before posting**
+
+<details>
+<summary>Manual method (if script unavailable)</summary>
+
+```bash
+# Step 1: Get commit SHA
+gh api repos/ROCm/REPO/pulls/NUMBER --jq '.head.sha'
+
+# Step 2: Create JSON file
+cat > /tmp/review.json << 'EOF'
+{
+  "event": "COMMENT",
+  "commit_id": "COMMIT_SHA_HERE",
+  "comments": [{"path": "file.txt", "line": 42, "side": "RIGHT", "body": "Comment"}]
+}
+EOF
+
+# Step 3: Post
+gh api repos/ROCm/REPO/pulls/NUMBER/reviews --method POST --input /tmp/review.json
+```
+
+- `--input` flag required; inline JSON with `-f` doesn't parse arrays correctly
+</details>
 
 ## Notes
 
